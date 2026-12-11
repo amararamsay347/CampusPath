@@ -1,0 +1,13 @@
+{
+  "campuses": [
+    {"id": "mmc", "name": "FIU Modesto A. Maidique Campus", "center": [25.7562, -80.3755]}
+  ],
+  "buildings": [
+    {"id": "GL",  "campus": "mmc", "name": "Green Library",           "lat": 25.7566, "lon": -80.3743},
+    {"id": "GC",  "campus": "mmc", "name": "Graham Center",           "lat": 25.7576, "lon": -80.3748},
+    {"id": "PC",  "campus": "mmc", "name": "Primera Casa",            "lat": 25.7547, "lon": -80.3744},
+    {"id": "DM",  "campus": "mmc", "name": "Deuxieme Maison",         "lat": 25.7555, "lon": -80.3752},
+    {"id": "ECS", "campus": "mmc", "name": "Engineering Center",      "lat": 25.7589, "lon": -80.3741},
+    {"id": "RB",  "campus": "mmc", "name": "Ryder Business Building", "lat": 25.7577, "lon": -80.3760}
+  ]
+}

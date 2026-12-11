@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+osmnx
+scikit-learn
+httpx
