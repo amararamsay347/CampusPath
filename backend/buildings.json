@@ -1,13 +1,533 @@
 {
-  "campuses": [
-    {"id": "mmc", "name": "FIU Modesto A. Maidique Campus", "center": [25.7562, -80.3755]}
-  ],
-  "buildings": [
-    {"id": "GL",  "campus": "mmc", "name": "Green Library",           "lat": 25.7566, "lon": -80.3743},
-    {"id": "GC",  "campus": "mmc", "name": "Graham Center",           "lat": 25.7576, "lon": -80.3748},
-    {"id": "PC",  "campus": "mmc", "name": "Primera Casa",            "lat": 25.7547, "lon": -80.3744},
-    {"id": "DM",  "campus": "mmc", "name": "Deuxieme Maison",         "lat": 25.7555, "lon": -80.3752},
-    {"id": "ECS", "campus": "mmc", "name": "Engineering Center",      "lat": 25.7589, "lon": -80.3741},
-    {"id": "RB",  "campus": "mmc", "name": "Ryder Business Building", "lat": 25.7577, "lon": -80.3760}
-  ]
+ "campuses": [
+  {
+   "id": "mmc",
+   "name": "FIU Modesto A. Maidique Campus",
+   "center": [
+    25.7562,
+    -80.3755
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "id": "ACC",
+   "campus": "mmc",
+   "name": "Ambulatory Care Center",
+   "lat": 25.761,
+   "lon": -80.37157,
+   "approx": true
+  },
+  {
+   "id": "AHC1",
+   "campus": "mmc",
+   "name": "Academic Health Center 1",
+   "lat": 25.75763,
+   "lon": -80.37138
+  },
+  {
+   "id": "AHC2",
+   "campus": "mmc",
+   "name": "Academic Health Center 2",
+   "lat": 25.75812,
+   "lon": -80.37127
+  },
+  {
+   "id": "AHC3",
+   "campus": "mmc",
+   "name": "Academic Health Center 3",
+   "lat": 25.75878,
+   "lon": -80.3714
+  },
+  {
+   "id": "AHC4",
+   "campus": "mmc",
+   "name": "Academic Health Center 4",
+   "lat": 25.75929,
+   "lon": -80.37225
+  },
+  {
+   "id": "AHC5",
+   "campus": "mmc",
+   "name": "Academic Health Center 5",
+   "lat": 25.75922,
+   "lon": -80.37116
+  },
+  {
+   "id": "AS",
+   "campus": "mmc",
+   "name": "Digital Art Studio",
+   "lat": 25.75301,
+   "lon": -80.38129
+  },
+  {
+   "id": "ASTRO",
+   "campus": "mmc",
+   "name": "Stocker Astroscience Center",
+   "lat": 25.7579,
+   "lon": -80.37255
+  },
+  {
+   "id": "BBS",
+   "campus": "mmc",
+   "name": "FIU Baseball Stadium",
+   "lat": 25.75445,
+   "lon": -80.38131,
+   "approx": true
+  },
+  {
+   "id": "BS",
+   "campus": "mmc",
+   "name": "Bike Shop",
+   "lat": 25.75825,
+   "lon": -80.38115,
+   "approx": true
+  },
+  {
+   "id": "BT",
+   "campus": "mmc",
+   "name": "Building Ten",
+   "lat": 25.75838,
+   "lon": -80.37554
+  },
+  {
+   "id": "CASE",
+   "campus": "mmc",
+   "name": "Computing, Arts, Sciences and Education",
+   "lat": 25.75897,
+   "lon": -80.37388
+  },
+  {
+   "id": "CBC",
+   "campus": "mmc",
+   "name": "College of Business Complex",
+   "lat": 25.7578,
+   "lon": -80.37715
+  },
+  {
+   "id": "CCLC",
+   "campus": "mmc",
+   "name": "Children's Creative Learning Center",
+   "lat": 25.75678,
+   "lon": -80.382
+  },
+  {
+   "id": "CFES",
+   "campus": "mmc",
+   "name": "Carlos Finlay Elementary School",
+   "lat": 25.75912,
+   "lon": -80.38147
+  },
+  {
+   "id": "CP",
+   "campus": "mmc",
+   "name": "Chemistry & Physics",
+   "lat": 25.75848,
+   "lon": -80.37227
+  },
+  {
+   "id": "CSC",
+   "campus": "mmc",
+   "name": "Campus Support Complex",
+   "lat": 25.75474,
+   "lon": -80.38252
+  },
+  {
+   "id": "DC",
+   "campus": "mmc",
+   "name": "Duplicating Center",
+   "lat": 25.75587,
+   "lon": -80.37603
+  },
+  {
+   "id": "DM",
+   "campus": "mmc",
+   "name": "Deuxieme Maison",
+   "lat": 25.75616,
+   "lon": -80.37469
+  },
+  {
+   "id": "EH",
+   "campus": "mmc",
+   "name": "Everglades Hall",
+   "lat": 25.75377,
+   "lon": -80.37534
+  },
+  {
+   "id": "FROST",
+   "campus": "mmc",
+   "name": "Patricia & Phillip Frost Art Museum",
+   "lat": 25.75374,
+   "lon": -80.37313
+  },
+  {
+   "id": "FSB",
+   "campus": "mmc",
+   "name": "Field Support Building",
+   "lat": 25.75528,
+   "lon": -80.37929,
+   "approx": true
+  },
+  {
+   "id": "GC",
+   "campus": "mmc",
+   "name": "Ernest R. Graham Center",
+   "lat": 25.75628,
+   "lon": -80.37272
+  },
+  {
+   "id": "INV",
+   "campus": "mmc",
+   "name": "Innovation Complex (under construction)",
+   "lat": 25.7606,
+   "lon": -80.3692,
+   "approx": true
+  },
+  {
+   "id": "GL",
+   "campus": "mmc",
+   "name": "Steven and Dorothea Green Library",
+   "lat": 25.75717,
+   "lon": -80.37386
+  },
+  {
+   "id": "LC",
+   "campus": "mmc",
+   "name": "Labor Center",
+   "lat": 25.75655,
+   "lon": -80.37715
+  },
+  {
+   "id": "LVN",
+   "campus": "mmc",
+   "name": "Lakeview Hall North",
+   "lat": 25.75443,
+   "lon": -80.37464
+  },
+  {
+   "id": "LVS",
+   "campus": "mmc",
+   "name": "Lakeview Hall South",
+   "lat": 25.75397,
+   "lon": -80.37444
+  },
+  {
+   "id": "MANGO",
+   "campus": "mmc",
+   "name": "Management and New Growth Opportunities Building",
+   "lat": 25.7574,
+   "lon": -80.37696
+  },
+  {
+   "id": "MARC",
+   "campus": "mmc",
+   "name": "Management and Advanced Research Center",
+   "lat": 25.75457,
+   "lon": -80.37327
+  },
+  {
+   "id": "NOAA",
+   "campus": "mmc",
+   "name": "National Hurricane Center",
+   "lat": 25.75449,
+   "lon": -80.38362
+  },
+  {
+   "id": "OBCC",
+   "campus": "mmc",
+   "name": "Ocean Bank Convocation Center",
+   "lat": 25.75694,
+   "lon": -80.37975
+  },
+  {
+   "id": "OE",
+   "campus": "mmc",
+   "name": "Owa Ehan",
+   "lat": 25.75807,
+   "lon": -80.37295
+  },
+  {
+   "id": "PBST",
+   "campus": "mmc",
+   "name": "Pitbull Stadium",
+   "lat": 25.75274,
+   "lon": -80.37866,
+   "approx": true
+  },
+  {
+   "id": "PC",
+   "campus": "mmc",
+   "name": "Charles E. Perry Building (Primera Casa)",
+   "lat": 25.75554,
+   "lon": -80.37378
+  },
+  {
+   "id": "PCA",
+   "campus": "mmc",
+   "name": "Paul L. Cejas School of Architecture",
+   "lat": 25.75892,
+   "lon": -80.37543
+  },
+  {
+   "id": "PG1",
+   "campus": "mmc",
+   "name": "Gold Parking Garage",
+   "lat": 25.75484,
+   "lon": -80.37209
+  },
+  {
+   "id": "PG2",
+   "campus": "mmc",
+   "name": "Blue Parking Garage",
+   "lat": 25.75386,
+   "lon": -80.37208
+  },
+  {
+   "id": "PG3",
+   "campus": "mmc",
+   "name": "Panther Parking Garage",
+   "lat": 25.75846,
+   "lon": -80.37982
+  },
+  {
+   "id": "PG4",
+   "campus": "mmc",
+   "name": "Red Parking Garage",
+   "lat": 25.76016,
+   "lon": -80.37314
+  },
+  {
+   "id": "PG5",
+   "campus": "mmc",
+   "name": "PG5 Market Station",
+   "lat": 25.76015,
+   "lon": -80.37165
+  },
+  {
+   "id": "PG6",
+   "campus": "mmc",
+   "name": "Parking Garage 6",
+   "lat": 25.76018,
+   "lon": -80.37455
+  },
+  {
+   "id": "PH",
+   "campus": "mmc",
+   "name": "Panther Hall",
+   "lat": 25.75406,
+   "lon": -80.37659
+  },
+  {
+   "id": "PVH",
+   "campus": "mmc",
+   "name": "Parkview Hall",
+   "lat": 25.75433,
+   "lon": -80.37771
+  },
+  {
+   "id": "RB",
+   "campus": "mmc",
+   "name": "Ryder Business Building",
+   "lat": 25.75743,
+   "lon": -80.37614
+  },
+  {
+   "id": "RDB",
+   "campus": "mmc",
+   "name": "Rafael Diaz-Balart Hall",
+   "lat": 25.75684,
+   "lon": -80.37779
+  },
+  {
+   "id": "RH",
+   "campus": "mmc",
+   "name": "Ronald W. Reagan Presidential House",
+   "lat": 25.75549,
+   "lon": -80.36943
+  },
+  {
+   "id": "SAAC",
+   "campus": "mmc",
+   "name": "Student Athletic Academic Center",
+   "lat": 25.75605,
+   "lon": -80.38229
+  },
+  {
+   "id": "SASC",
+   "campus": "mmc",
+   "name": "Student Academic Success Center",
+   "lat": 25.75581,
+   "lon": -80.37146
+  },
+  {
+   "id": "SH",
+   "campus": "mmc",
+   "name": "Solar House",
+   "lat": 25.75955,
+   "lon": -80.37696
+  },
+  {
+   "id": "SHC",
+   "campus": "mmc",
+   "name": "Student Health Center",
+   "lat": 25.75599,
+   "lon": -80.37676
+  },
+  {
+   "id": "SIPA1",
+   "campus": "mmc",
+   "name": "Steven J. Green School of International and Public Affairs (SIPA 1)",
+   "lat": 25.7565,
+   "lon": -80.37613
+  },
+  {
+   "id": "SIPA2",
+   "campus": "mmc",
+   "name": "Steven J. Green School of International and Public Affairs (SIPA 2)",
+   "lat": 25.7565,
+   "lon": -80.3767
+  },
+  {
+   "id": "SPE",
+   "campus": "mmc",
+   "name": "Sigma Phi Epsilon Learning Center",
+   "lat": 25.75345,
+   "lon": -80.36949,
+   "approx": true
+  },
+  {
+   "id": "TAM",
+   "campus": "mmc",
+   "name": "Tamiami Hall",
+   "lat": 25.75292,
+   "lon": -80.37579
+  },
+  {
+   "id": "TWR",
+   "campus": "mmc",
+   "name": "Tower / Veteran and Military Affairs",
+   "lat": 25.75612,
+   "lon": -80.37637
+  },
+  {
+   "id": "TDBC",
+   "campus": "mmc",
+   "name": "Trish & Dan Bell Chapel",
+   "lat": 25.75666,
+   "lon": -80.37014,
+   "approx": true
+  },
+  {
+   "id": "UA",
+   "campus": "mmc",
+   "name": "University Apartments",
+   "lat": 25.75785,
+   "lon": -80.3695
+  },
+  {
+   "id": "UT",
+   "campus": "mmc",
+   "name": "University Towers",
+   "lat": 25.75485,
+   "lon": -80.37572
+  },
+  {
+   "id": "VH",
+   "campus": "mmc",
+   "name": "Viertes Haus",
+   "lat": 25.75797,
+   "lon": -80.37471
+  },
+  {
+   "id": "WRC",
+   "campus": "mmc",
+   "name": "Wellness and Recreation Center",
+   "lat": 25.75578,
+   "lon": -80.37797
+  },
+  {
+   "id": "W01",
+   "campus": "mmc",
+   "name": "West 1 - Sculpture + Art Foundation",
+   "lat": 25.75277,
+   "lon": -80.38231
+  },
+  {
+   "id": "W01C",
+   "campus": "mmc",
+   "name": "West 01C - Ceramics",
+   "lat": 25.75277,
+   "lon": -80.38151
+  },
+  {
+   "id": "W03",
+   "campus": "mmc",
+   "name": "West 3 - Key Control",
+   "lat": 25.7535,
+   "lon": -80.38249
+  },
+  {
+   "id": "W06",
+   "campus": "mmc",
+   "name": "West 6 - Training Lab",
+   "lat": 25.75586,
+   "lon": -80.38211
+  },
+  {
+   "id": "W09",
+   "campus": "mmc",
+   "name": "West 9 - Painting",
+   "lat": 25.75682,
+   "lon": -80.38267
+  },
+  {
+   "id": "W10",
+   "campus": "mmc",
+   "name": "West 10 - Drawing + MFA Studios",
+   "lat": 25.75691,
+   "lon": -80.38391
+  },
+  {
+   "id": "W10A",
+   "campus": "mmc",
+   "name": "ROTC - Reserve Officer Training Corps",
+   "lat": 25.75726,
+   "lon": -80.38366
+  },
+  {
+   "id": "W10C",
+   "campus": "mmc",
+   "name": "West 10C - Trailer",
+   "lat": 25.75689,
+   "lon": -80.38294
+  },
+  {
+   "id": "WC",
+   "campus": "mmc",
+   "name": "Wertheim Conservatory",
+   "lat": 25.75921,
+   "lon": -80.37309
+  },
+  {
+   "id": "WPAC",
+   "campus": "mmc",
+   "name": "Herbert and Nicole Wertheim Performing Arts Center",
+   "lat": 25.75254,
+   "lon": -80.37267
+  },
+  {
+   "id": "WSTC",
+   "campus": "mmc",
+   "name": "Women's Softball/Tennis Center",
+   "lat": 25.75748,
+   "lon": -80.38173
+  },
+  {
+   "id": "ZEB",
+   "campus": "mmc",
+   "name": "Sanford L. Ziff Family Education Building",
+   "lat": 25.75894,
+   "lon": -80.37674
+  }
+ ]
 }

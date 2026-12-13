@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusPath – FIU MMC Walking Directions</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;display:flex;height:100vh}
+  aside{width:320px;padding:16px;background:#081e3f;color:#fff;overflow:auto}
+  h1{font-size:1.4rem;margin:0 0 4px} .sub{color:#b6862c;margin-bottom:16px;font-size:.9rem}
+  label{display:block;margin:12px 0 4px;font-size:.85rem}
+  select,button{width:100%;padding:9px;font-size:1rem;border-radius:6px;border:0}
+  button{background:#b6862c;color:#fff;font-weight:600;margin-top:14px;cursor:pointer}
+  button.alt{background:#2b4a7a;margin-top:8px}
+  #result{margin-top:18px;padding:12px;background:#123060;border-radius:8px;display:none}
+  #result b{font-size:1.5rem} #err{color:#ff9b9b;margin-top:10px}
+  #map{flex:1}
+  @media(max-width:700px){body{flex-direction:column-reverse}aside{width:100%;height:42%}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>CampusPath</h1><div class="sub">FIU Modesto A. Maidique Campus</div>
+  <label for="o">From</label><select id="o"></select>
+  <label for="d">To</label><select id="d"></select>
+  <button id="go">Get walking route</button>
+  <button id="swap" class="alt">Swap</button>
+  <div id="result"><b id="min"></b> min walk<br><span id="m"></span> m</div>
+  <div id="err"></div>
+</aside>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([25.7562,-80.3755],16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const $=id=>document.getElementById(id); let line, markers=L.layerGroup().addTo(map);
+fetch('/buildings').then(r=>r.json()).then(bs=>{
+  bs.sort((a,b)=>a.name.localeCompare(b.name));
+  for(const b of bs){
+    for(const s of [$('o'),$('d')]) s.add(new Option(`${b.name} (${b.id})`,b.id));
+    L.circleMarker([b.lat,b.lon],{radius:6,color:'#081e3f',fillColor:'#b6862c',fillOpacity:1})
+      .bindTooltip(b.name).addTo(map);
+  }
+  $('d').selectedIndex = Math.min(1,bs.length-1);
+});
+$('swap').onclick=()=>{[$('o').value,$('d').value]=[$('d').value,$('o').value]};
+$('go').onclick=async()=>{
+  $('err').textContent=''; $('result').style.display='none';
+  const r=await fetch(`/route?origin=${$('o').value}&destination=${$('d').value}`);
+  const j=await r.json();
+  if(!r.ok){$('err').textContent=j.detail||'Error';return}
+  if(line) map.removeLayer(line); markers.clearLayers();
+  line=L.polyline(j.path,{color:'#0066ff',weight:6}).addTo(map);
+  L.marker([j.origin.lat,j.origin.lon]).bindTooltip('Start').addTo(markers);
+  L.marker([j.destination.lat,j.destination.lon]).bindTooltip('End').addTo(markers);
+  map.fitBounds(line.getBounds(),{padding:[40,40]});
+  $('min').textContent=j.walk_minutes; $('m').textContent=j.distance_m; $('result').style.display='block';
+};
+</script>
+</body>
+</html>

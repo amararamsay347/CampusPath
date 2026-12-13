@@ -6,6 +6,8 @@ import networkx as nx
 import osmnx as ox
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent.parent
 state = {}
@@ -52,6 +54,26 @@ def buildings(campus: str | None = None):
     return [public(b) for b in state["buildings"].values() if campus in (None, b["campus"])]
 
 
+@app.get("/search")
+def search(q: str = Query(..., min_length=1)):
+    q = q.lower()
+    return [public(b) for b in state["buildings"].values() if q in b["name"].lower() or q in b["id"].lower()]
+
+
+@app.get("/nearest")
+def nearest(lat: float, lon: float, limit: int = Query(3, ge=1, le=20)):
+    """Closest buildings to a point (straight-line, haversine)."""
+    from math import asin, cos, radians, sin, sqrt
+
+    def hav(b):
+        dlat, dlon = radians(b["lat"] - lat), radians(b["lon"] - lon)
+        a = sin(dlat / 2) ** 2 + cos(radians(lat)) * cos(radians(b["lat"])) * sin(dlon / 2) ** 2
+        return 2 * 6371000 * asin(sqrt(a))
+
+    ranked = sorted(state["buildings"].values(), key=hav)[:limit]
+    return [{**public(b), "distance_m": round(hav(b), 1)} for b in ranked]
+
+
 @app.get("/buildings/{id}")
 def building(id: str):
     return public(get_building(id))
@@ -73,3 +95,11 @@ def route(origin: str = Query(...), destination: str = Query(...)):
         "walk_minutes": round(meters / 1.4 / 60, 1),  # ~1.4 m/s walking speed
         "path": [[G.nodes[n]["y"], G.nodes[n]["x"]] for n in nodes],  # [lat, lon]
     }
+
+
+FRONTEND = ROOT / "frontend"
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(FRONTEND / "index.html")
