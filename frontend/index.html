@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CampusPath – FIU MMC Walking Directions</title>
+<title>CampusPath â€“ FIU MMC Walking Directions</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;display:flex;height:100vh}
@@ -15,7 +15,13 @@
   button.alt{background:#2b4a7a;margin-top:8px}
   #result{margin-top:18px;padding:12px;background:#123060;border-radius:8px;display:none}
   #result b{font-size:1.5rem} #err{color:#ff9b9b;margin-top:10px}
+  .stop{display:flex;gap:6px;margin-top:8px} .stop{align-items:center} .stop select{flex:1;min-width:0} .stop button{width:32px;margin:0;padding:6px 0;background:#2b4a7a} .stop button.rm{background:#8a2b2b} .stop .grip{cursor:grab;color:#b6c4dc;user-select:none;padding:0 2px} .stop.drag{opacity:.4} .stop.over{outline:2px dashed #b6862c}
   #map{flex:1}
+  .fav-save{display:flex;gap:6px;margin-top:8px} .fav-save input{flex:1;min-width:0;padding:9px;border-radius:6px;border:0;font-size:.95rem} .fav-save button{width:auto;margin:0;padding:9px 12px}
+  h2{font-size:1rem;margin:22px 0 4px;color:#b6862c} #favs .fav{display:flex;gap:6px;margin-top:6px} #favs .fav button{margin:0}
+  #favs .fav .name{flex:1;text-align:left;background:#2b4a7a;font-weight:600;padding:8px 10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #favs .fav .del{width:36px;background:#8a2b2b;padding:0} .muted{color:#b6c4dc;font-size:.85rem;margin-top:6px}
+  .pop a.sv{display:inline-block;margin-top:6px;padding:6px 10px;background:#081e3f;color:#fff!important;border-radius:6px;text-decoration:none;font-weight:600}
   @media(max-width:700px){body{flex-direction:column-reverse}aside{width:100%;height:42%}}
 </style>
 </head>
@@ -23,39 +29,150 @@
 <aside>
   <h1>CampusPath</h1><div class="sub">FIU Modesto A. Maidique Campus</div>
   <label for="o">From</label><select id="o"></select>
+  <div id="stops"></div>
+  <button id="add" class="alt">+ Add stop</button>
   <label for="d">To</label><select id="d"></select>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="in" checked style="width:auto"> Allow cutting through buildings</label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="opt" style="width:auto"> Optimize stop order (shortest total walk)</label>
   <button id="go">Get walking route</button>
   <button id="swap" class="alt">Swap</button>
-  <div id="result"><b id="min"></b> min walk<br><span id="m"></span> m</div>
+  <button id="clear" class="alt" style="background:#5a2b4a">Clear</button>
+  <div id="result"><b id="min"></b> min walk<br><span id="m"></span> m<div id="legs" style="margin-top:8px;font-size:.85rem"></div><div id="warn" style="margin-top:8px;font-size:.8rem;color:#ff9b9b"></div><div id="tip" style="margin-top:8px;font-size:.85rem;color:#ffd699"></div></div>
   <div id="err"></div>
+  <h2>★ Saved routes</h2>
+  <div class="fav-save"><input id="favname" placeholder="Name this route (optional)" maxlength="40"><button id="favsave">Save</button></div>
+  <div id="favs"></div>
 </aside>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const map = L.map('map').setView([25.7562,-80.3755],16);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-const $=id=>document.getElementById(id); let line, markers=L.layerGroup().addTo(map);
+const $=id=>document.getElementById(id); let line; const markers=L.layerGroup().addTo(map), extra=L.layerGroup().addTo(map);
+const BS=[];
+function fillOptions(sel,sorted){ // campus buildings first, off-campus apartments in their own group
+  const groups={}; for(const [key,label] of [['campus','Campus buildings'],['off-campus','Off-campus apartments']]){
+    const g=document.createElement('optgroup'); g.label=label; groups[key]=g; sel.append(g)}
+  for(const b of sorted) groups[b.category==='off-campus'?'off-campus':'campus'].append(new Option(`${b.name} (${b.id})`,b.id));
+}
+function popup(b){ // Google Street View opens in a new tab; no API key needed
+  const d=document.createElement('div'); d.className='pop';
+  const t=document.createElement('b'); t.textContent=b.name; d.append(t,document.createElement('br'));
+  const a=document.createElement('a'); a.className='sv'; a.target='_blank'; a.rel='noopener';
+  a.href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${b.lat},${b.lon}`;
+  a.textContent='👁 Look around (Street View)'; d.append(a); return d;
+}
 fetch('/buildings').then(r=>r.json()).then(bs=>{
   bs.sort((a,b)=>a.name.localeCompare(b.name));
+  fillOptions($('o'),bs); fillOptions($('d'),bs);
   for(const b of bs){
-    for(const s of [$('o'),$('d')]) s.add(new Option(`${b.name} (${b.id})`,b.id));
-    L.circleMarker([b.lat,b.lon],{radius:6,color:'#081e3f',fillColor:'#b6862c',fillOpacity:1})
-      .bindTooltip(b.name).addTo(map);
+    BS.push(b);
+    L.circleMarker([b.lat,b.lon],{radius:6,color:'#081e3f',fillColor:b.category==='off-campus'?'#1fa3a3':'#b6862c',fillOpacity:1})
+      .bindTooltip(b.name).bindPopup(()=>popup(b)).addTo(map);
   }
   $('d').selectedIndex = Math.min(1,bs.length-1);
+  renderFavs();
 });
-$('swap').onclick=()=>{[$('o').value,$('d').value]=[$('d').value,$('o').value]};
+function addStop(id){
+  const row=document.createElement('div'); row.className='stop'; row.draggable=true;
+  const grip=document.createElement('span'); grip.className='grip'; grip.textContent='⠿'; grip.title='Drag to reorder';
+  const sel=document.createElement('select');
+  fillOptions(sel,BS);
+  if(id) sel.value=id;
+  const mk=(t,title,fn,cls)=>{const x=document.createElement('button'); x.textContent=t; x.title=title; x.onclick=fn; if(cls)x.className=cls; return x};
+  const up=mk('↑','Move up',()=>{const p=row.previousElementSibling; if(p) row.parentNode.insertBefore(row,p)});
+  const dn=mk('↓','Move down',()=>{const n=row.nextElementSibling; if(n) row.parentNode.insertBefore(n,row)});
+  const rm=mk('×','Remove stop',()=>row.remove(),'rm');
+  row.append(grip,sel,up,dn,rm); $('stops').append(row);
+  row.addEventListener('dragstart',e=>{dragRow=row; row.classList.add('drag'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain','')});
+  row.addEventListener('dragend',()=>{row.classList.remove('drag'); document.querySelectorAll('.stop.over').forEach(r=>r.classList.remove('over'))});
+  row.addEventListener('dragover',e=>{if(dragRow&&dragRow!==row){e.preventDefault(); row.classList.add('over')}});
+  row.addEventListener('dragleave',()=>row.classList.remove('over'));
+  row.addEventListener('drop',e=>{e.preventDefault(); row.classList.remove('over'); if(!dragRow||dragRow===row)return;
+    const rows=[...$('stops').children]; $('stops').insertBefore(dragRow, rows.indexOf(dragRow)<rows.indexOf(row)?row.nextSibling:row)});
+}
+let dragRow=null;
+$('add').onclick=()=>addStop();
+$('swap').onclick=()=>{const ss=[...$('stops').querySelectorAll('select')],v=ss.map(x=>x.value).reverse();ss.forEach((x,i)=>x.value=v[i]);[$('o').value,$('d').value]=[$('d').value,$('o').value]};
 $('go').onclick=async()=>{
   $('err').textContent=''; $('result').style.display='none';
-  const r=await fetch(`/route?origin=${$('o').value}&destination=${$('d').value}`);
+  const ids=[$('o').value,...[...$('stops').querySelectorAll('select')].map(x=>x.value),$('d').value];
+  const r=await fetch(`/trip?stops=${ids.join(',')}&indoor=${$('in').checked}&optimize=${$('opt').checked}`);
   const j=await r.json();
   if(!r.ok){$('err').textContent=j.detail||'Error';return}
-  if(line) map.removeLayer(line); markers.clearLayers();
+  if(j.optimized){ // write the optimized order back into the form so stops stay editable
+    const mid=j.stops.slice(1,-1).map(b=>b.id), rows=[...$('stops').children];
+    rows.forEach((r,i)=>r.querySelector('select').value=mid[i]);
+  }
+  if(line) map.removeLayer(line); markers.clearLayers(); extra.clearLayers();
   line=L.polyline(j.path,{color:'#0066ff',weight:6}).addTo(map);
-  L.marker([j.origin.lat,j.origin.lon]).bindTooltip('Start').addTo(markers);
-  L.marker([j.destination.lat,j.destination.lon]).bindTooltip('End').addTo(markers);
+  for(const l of j.indoor_legs) L.polyline(j.path.slice(l.from,l.to+1),{color:'#ff8c00',weight:6,dashArray:'8 8'}).addTo(extra);
+  const last=j.stops.length-1, STOP_COLORS=['#8e44ad','#e67e22','#16a085','#d81b60','#795548','#00acc1'];
+  j.stops.forEach((b,i)=>{
+    const color=i==0?'#2e9e4f':i==last?'#d62828':STOP_COLORS[(i-1)%STOP_COLORS.length];
+    const label=i==0?'A':i==last?'B':i;
+    const icon=L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
+      html:`<div style="width:30px;height:30px;border-radius:50%;background:${color};color:#fff;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)">${label}</div>`});
+    L.marker([b.lat,b.lon],{icon}).bindTooltip(`${i==0?'Start':i==last?'End':'Stop '+i}: ${b.name}`).bindPopup(()=>popup(b)).addTo(markers);
+  });
+  $('legs').innerHTML=j.legs.map(l=>`${l.from.id} → ${l.to.id}: ${l.walk_minutes} min`).join('<br>');
+  $('warn').innerHTML=j.warnings.map(w=>'⚠ '+w.replace(/</g,'&lt;')).join('<br>');
   map.fitBounds(line.getBounds(),{padding:[40,40]});
-  $('min').textContent=j.walk_minutes; $('m').textContent=j.distance_m; $('result').style.display='block';
+  $('min').textContent=j.walk_minutes; $('m').textContent=j.distance_m; $('tip').textContent = j.through_buildings.length
+    ? `Shortcut: walk through ${[...new Set(j.through_buildings)].join(', ')} (orange dashes) — saves ${j.minutes_saved} min vs ${j.outdoor_only.walk_minutes} min outdoors.`
+    : $('in').checked ? 'No faster way through a building; the outdoor path is best.'
+    : 'Cutting through buildings is off: this route stays on outdoor walkways only.';
+  if($('opt').checked){
+    const order=j.stops.slice(1,-1).map(b=>b.id).join(' → ');
+    $('tip').textContent+= !j.optimized ? ' Optimize needs at least 2 stops between From and To, so there was nothing to reorder.'
+      : j.optimize_saved_minutes>0 ? ` Reordered your stops to ${order} — saves ${j.optimize_saved_minutes} min vs your original order.`
+      : ` Nothing to change: no other order of your stops (${order}) is shorter.`;
+  }
+  $('result').style.display='block';
+};
+
+// ---- Clear ----
+$('clear').onclick=()=>{
+  $('stops').innerHTML=''; $('err').textContent=''; $('result').style.display='none';
+  $('warn').textContent=''; $('legs').textContent=''; $('tip').textContent='';
+  if(line){map.removeLayer(line); line=null} markers.clearLayers(); extra.clearLayers();
+  $('o').selectedIndex=0; $('d').selectedIndex=Math.min(1,$('d').options.length-1);
+  $('in').checked=true; $('opt').checked=false; $('favname').value='';
+  map.setView([25.7562,-80.3755],16);
+};
+
+// ---- Saved routes (stored in this browser's localStorage) ----
+const FAV_KEY='campuspath.favorites';
+const loadFavs=()=>{try{return JSON.parse(localStorage.getItem(FAV_KEY))||[]}catch{return[]}};
+const saveFavs=f=>localStorage.setItem(FAV_KEY,JSON.stringify(f));
+const bname=id=>(BS.find(b=>b.id===id)||{}).name||id;
+function currentIds(){return [$('o').value,...[...$('stops').querySelectorAll('select')].map(x=>x.value),$('d').value]}
+function renderFavs(){
+  const box=$('favs'), favs=loadFavs(); box.innerHTML='';
+  if(!favs.length){box.innerHTML='<div class="muted">No saved routes yet. Set up a route and press Save.</div>'; return}
+  favs.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='fav';
+    const go=document.createElement('button'); go.className='name'; go.textContent=f.name;
+    go.title=f.stops.map(bname).join(' → '); go.onclick=()=>loadFav(f);
+    const del=document.createElement('button'); del.className='del'; del.textContent='×'; del.title='Delete saved route';
+    del.onclick=()=>{const a=loadFavs(); a.splice(i,1); saveFavs(a); renderFavs()};
+    row.append(go,del); box.append(row);
+  });
+}
+function loadFav(f){
+  if(f.stops.some(id=>!BS.some(b=>b.id===id))){$('err').textContent='This saved route uses a building that no longer exists.'; return}
+  $('stops').innerHTML=''; $('o').value=f.stops[0]; $('d').value=f.stops[f.stops.length-1];
+  f.stops.slice(1,-1).forEach(addStop);
+  $('in').checked=f.indoor; $('opt').checked=false; // keep the saved order; tick Optimize to re-optimize
+  $('go').click();
+}
+$('favsave').onclick=()=>{
+  const ids=currentIds();
+  if(ids.length<2||ids[0]===ids[ids.length-1]&&ids.length===2){$('err').textContent='Pick two different places before saving.'; return}
+  const name=$('favname').value.trim()||`${ids[0]} → ${ids[ids.length-1]}`+(ids.length>2?` (+${ids.length-2})`:'');
+  const favs=loadFavs().filter(f=>f.name!==name); // same name replaces
+  favs.unshift({name,stops:ids,indoor:$('in').checked}); saveFavs(favs.slice(0,30));
+  $('favname').value=''; $('err').textContent=''; renderFavs();
 };
 </script>
 </body>

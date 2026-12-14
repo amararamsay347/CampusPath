@@ -528,6 +528,171 @@
    "name": "Sanford L. Ziff Family Education Building",
    "lat": 25.75894,
    "lon": -80.37674
+  },
+  {
+   "id": "P3",
+   "campus": "mmc",
+   "name": "Parking Lot 3",
+   "lat": 25.75478,
+   "lon": -80.37053,
+   "approx": true
+  },
+  {
+   "id": "P4",
+   "campus": "mmc",
+   "name": "Parking Lot 4",
+   "lat": 25.75357,
+   "lon": -80.37118,
+   "approx": true
+  },
+  {
+   "id": "P5",
+   "campus": "mmc",
+   "name": "Parking Lot 5",
+   "lat": 25.75257,
+   "lon": -80.37028,
+   "approx": true
+  },
+  {
+   "id": "P6",
+   "campus": "mmc",
+   "name": "Parking Lot 6",
+   "lat": 25.75246,
+   "lon": -80.3758,
+   "approx": true
+  },
+  {
+   "id": "P7",
+   "campus": "mmc",
+   "name": "Parking Lot 7",
+   "lat": 25.75296,
+   "lon": -80.381,
+   "approx": true
+  },
+  {
+   "id": "P8",
+   "campus": "mmc",
+   "name": "Parking Lot 8",
+   "lat": 25.75541,
+   "lon": -80.37788,
+   "approx": true
+  },
+  {
+   "id": "P10",
+   "campus": "mmc",
+   "name": "Parking Lot 10",
+   "lat": 25.75708,
+   "lon": -80.38176,
+   "approx": true
+  },
+  {
+   "id": "P11",
+   "campus": "mmc",
+   "name": "Parking Lot 11",
+   "lat": 25.75771,
+   "lon": -80.38006,
+   "approx": true
+  },
+  {
+   "id": "P13",
+   "campus": "mmc",
+   "name": "Parking Lot 13",
+   "lat": 25.75518,
+   "lon": -80.37635,
+   "approx": true
+  },
+  {
+   "id": "P14",
+   "campus": "mmc",
+   "name": "Parking Lot 14",
+   "lat": 25.75811,
+   "lon": -80.37024,
+   "approx": true
+  },
+  {
+   "id": "P33",
+   "campus": "mmc",
+   "name": "Parking Lot 33",
+   "lat": 25.75624,
+   "lon": -80.37145,
+   "approx": true
+  },
+  {
+   "id": "P35",
+   "campus": "mmc",
+   "name": "Parking Lot 35",
+   "lat": 25.75709,
+   "lon": -80.37145,
+   "approx": true
+  },
+  {
+   "id": "P9",
+   "campus": "mmc",
+   "name": "Parking Lot 9",
+   "lat": 25.7588,
+   "lon": -80.37808
+  },
+  {
+   "id": "SS",
+   "campus": "mmc",
+   "name": "FIU Soccer Stadium",
+   "lat": 25.75581,
+   "lon": -80.38071,
+   "approx": true
+  },
+  {
+   "id": "LAPIS",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "Lapis (795 SW 110th Ave)",
+   "lat": 25.76202,
+   "lon": -80.37424,
+   "approx": true
+  },
+  {
+   "id": "TERRAZUL",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "Terrazul (700 SW 107th Ave)",
+   "lat": 25.76246,
+   "lon": -80.36859,
+   "approx": true
+  },
+  {
+   "id": "109T",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "109 Tower (737 SW 109th Ave)",
+   "lat": 25.76207,
+   "lon": -80.37206,
+   "approx": true
+  },
+  {
+   "id": "ONE",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "The One at University City (740 SW 109th Ave)",
+   "lat": 25.7621,
+   "lon": -80.37279,
+   "approx": true
+  },
+  {
+   "id": "IDENT",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "Identity Miami (400 SW 107th Ave)",
+   "lat": 25.76473,
+   "lon": -80.36877,
+   "approx": true
+  },
+  {
+   "id": "4SC",
+   "campus": "mmc",
+   "category": "off-campus",
+   "name": "4th Street Commons (10899 SW 4th St)",
+   "lat": 25.76489,
+   "lon": -80.37256,
+   "approx": true
   }
  ]
 }
