@@ -14,6 +14,7 @@ WALK_MPS = 1.4  # walking speed in meters per second (~3.1 mph)
 DETOUR_WARN = 2.0  # warn when a leg is more than 2x the straight-line distance...
 DETOUR_MIN_M = 150  # ...and longer than this (short legs are naturally indirect)
 SNAP_WARN_M = 50  # warn when a building is this far from its nearest walkway
+OFF_CAMPUS_M = 1000  # /route_from rejects a start point this far from every mapped walkway
 
 
 def haversine(lat1, lon1, lat2, lon2):
@@ -150,6 +151,41 @@ def route(origin: str = Query(...), destination: str = Query(...), indoor: bool 
     }
 
 
+def snap_user_point(lat, lon):
+    """Join a raw GPS point to the nearest mapped walkway node. Returns (gap_m, node).
+    422 if it is more than OFF_CAMPUS_M from every walkway (the user isn't on campus)."""
+    snap_m, node = min((haversine(lat, lon, a["y"], a["x"]), n) for n, a in state["G"].nodes(data=True) if not isinstance(n, str))
+    if snap_m > OFF_CAMPUS_M:
+        raise HTTPException(422, f"You appear to be {snap_m / 1000:.1f} km from the mapped campus walkways")
+    return snap_m, node
+
+
+@app.get("/route_from")
+def route_from(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180),
+               destination: str = Query(...), indoor: bool = True):
+    """Fastest walk from an arbitrary point (e.g. the user's GPS fix) to a building.
+    The point is joined to the nearest mapped walkway; that gap is counted in the distance.
+    422 if the point is more than OFF_CAMPUS_M from any walkway (the user isn't on campus)."""
+    d = get_building(destination)
+    G0 = state["G"]
+    snap_m, start = snap_user_point(lat, lon)
+    try:
+        nodes, meters, legs = walk(state["G_in"] if indoor else G0, start, d["node"])
+    except nx.NetworkXNoPath:
+        raise HTTPException(404, "No walking route found")
+    G = state["G_in"]
+    meters += snap_m
+    return {
+        "destination": public(d),
+        **summary(meters),
+        "snap_m": round(snap_m, 1),
+        "through_buildings": [state["buildings"][l["building"]]["name"] for l in legs],
+        # path[0] is the user's own point, so walkway indices shift by one
+        "indoor_legs": [{**l, "from": l["from"] + 1, "to": l["to"] + 1} for l in legs],
+        "path": [[lat, lon]] + [[G.nodes[n]["y"], G.nodes[n]["x"]] for n in nodes],
+    }
+
+
 def best_order(G, bs):
     """Reorder the middle stops (start and end stay fixed) for the shortest total walk.
     Held-Karp DP over pairwise walking distances. Returns (new_order, original_m, optimized_m)."""
@@ -201,15 +237,25 @@ def leg_warnings(a, b, meters, straight):
 
 @app.get("/trip")
 def trip(stops: str = Query(..., description="Comma-separated building ids in visit order, e.g. PG3,MANGO,GL"),
-         indoor: bool = True, optimize: bool = False):
+         indoor: bool = True, optimize: bool = False,
+         from_lat: float | None = Query(None, ge=-90, le=90), from_lon: float | None = Query(None, ge=-180, le=180)):
     """Multi-stop walk: start -> stop(s) -> end, visited in the order given.
-    optimize=true keeps the first and last stop fixed and reorders the ones in between for the shortest walk."""
+    optimize=true keeps the first and last stop fixed and reorders the ones in between for the shortest walk.
+    With from_lat/from_lon the walk starts at that point (e.g. the user's GPS fix) and `stops` are only the places to visit."""
     ids = [s.strip() for s in stops.split(",") if s.strip()]
-    if len(ids) < 2:
-        raise HTTPException(422, "Give at least two stops (start and end)")
-    if len(ids) > 12:
+    if (from_lat is None) != (from_lon is None):
+        raise HTTPException(422, "Give both from_lat and from_lon")
+    gps = from_lat is not None
+    if len(ids) < (1 if gps else 2):
+        raise HTTPException(422, "Give at least one destination" if gps else "Give at least two stops (start and end)")
+    if len(ids) + gps > 12:
         raise HTTPException(422, "At most 12 stops")
     bs = [get_building(i) for i in ids]
+    snap_m = 0.0
+    if gps:
+        snap_m, node = snap_user_point(from_lat, from_lon)
+        me = {"id": "YOU", "name": "Your location", "lat": from_lat, "lon": from_lon, "node": node, "snap_m": 0}
+        bs = [me] + bs
     G = state["G_in"]
     optimized, saved_min = False, 0.0
     if optimize and len(bs) > 3:
@@ -231,6 +277,9 @@ def trip(stops: str = Query(..., description="Comma-separated building ids in vi
             through += [state["buildings"][l["building"]]["name"] for l in il]
             straight = haversine(a["lat"], a["lon"], b["lat"], b["lon"])
             ratio = round(m / straight, 2) if straight > 1 else None
+            if gps and a is bs[0]:  # the gap between the user's point and the walkway counts towards the first leg
+                m += snap_m
+                out_m += snap_m
             legs.append({"from": public(a), "to": public(b), **summary(m), "straight_m": round(straight, 1),
                          "detour_ratio": ratio, "path_index_end": len(path) - 1})
             warnings += leg_warnings(a, b, m, straight)
@@ -238,6 +287,10 @@ def trip(stops: str = Query(..., description="Comma-separated building ids in vi
             outdoor_total_m += out_m
     except nx.NetworkXNoPath:
         raise HTTPException(404, "No walking route found between two of the stops")
+    if gps:  # path starts at the user's own point, so every path index shifts by one
+        path = [[from_lat, from_lon]] + path
+        indoor_legs = [{**l, "from": l["from"] + 1, "to": l["to"] + 1} for l in indoor_legs]
+        legs = [{**l, "path_index_end": l["path_index_end"] + 1} for l in legs]
     return {
         "stops": [public(b) for b in bs],
         "optimized": optimized,

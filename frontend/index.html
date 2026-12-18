@@ -4,44 +4,149 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CampusPath â€“ FIU MMC Walking Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;display:flex;height:100vh}
-  aside{width:320px;padding:16px;background:#081e3f;color:#fff;overflow:auto}
-  h1{font-size:1.4rem;margin:0 0 4px} .sub{color:#b6862c;margin-bottom:16px;font-size:.9rem}
-  label{display:block;margin:12px 0 4px;font-size:.85rem}
-  select,button{width:100%;padding:9px;font-size:1rem;border-radius:6px;border:0}
-  button{background:#b6862c;color:#fff;font-weight:600;margin-top:14px;cursor:pointer}
-  button.alt{background:#2b4a7a;margin-top:8px}
-  #result{margin-top:18px;padding:12px;background:#123060;border-radius:8px;display:none}
-  #result b{font-size:1.5rem} #err{color:#ff9b9b;margin-top:10px}
-  .stop{display:flex;gap:6px;margin-top:8px} .stop{align-items:center} .stop select{flex:1;min-width:0} .stop button{width:32px;margin:0;padding:6px 0;background:#2b4a7a} .stop button.rm{background:#8a2b2b} .stop .grip{cursor:grab;color:#b6c4dc;user-select:none;padding:0 2px} .stop.drag{opacity:.4} .stop.over{outline:2px dashed #b6862c}
+  :root{--navy:#0b1f45;--navy2:#1b2f78;--gold:#ffb938;--coral:#ff6b6b;--teal:#2ec4b6;--violet:#7c5cff;--ink:#0b1f45;
+    --glass:rgba(255,255,255,.09);--line:rgba(255,255,255,.16);--soft:#c9d4f0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Poppins',system-ui,sans-serif;display:flex;height:100vh;background:var(--navy)}
+  aside{width:370px;display:flex;flex-direction:column;color:#fff;background:radial-gradient(120% 60% at 0% 0%,#3a2a8f 0%,rgba(58,42,143,0) 60%),linear-gradient(170deg,#0b1f45,#14286a 55%,#241b6b);box-shadow:4px 0 24px rgba(0,0,0,.35);z-index:500}
+  .brand{display:flex;gap:12px;align-items:center;padding:18px 18px 8px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--gold),#ff7a45);display:grid;place-items:center;font-size:1.5rem;box-shadow:0 6px 16px rgba(255,122,69,.45);transform:rotate(-6deg)}
+  h1{font-size:1.45rem;margin:0;line-height:1.1;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--soft);font-size:.8rem;margin-top:2px}
+  .tabs{display:flex;gap:6px;margin:10px 14px 0;padding:5px;background:rgba(0,0,0,.25);border-radius:16px}
+  .tabs button{flex:1;margin:0;padding:9px 4px;font-size:.82rem;background:transparent;color:var(--soft);border-radius:12px;box-shadow:none;font-weight:600}
+  .tabs button.on{background:linear-gradient(135deg,var(--gold),#ff8a4c);color:#2a1500;box-shadow:0 4px 12px rgba(255,138,76,.4)}
+  .panes{flex:1;overflow:auto;padding:6px 16px 22px;scrollbar-width:thin}
+  .pane[hidden]{display:none}
+  .pane{animation:rise .25s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.pane{animation:none}*{transition:none!important}}
+  label{display:block;margin:14px 0 5px;font-size:.78rem;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+  select,input[type=text],input[type=time],input[type=file]{width:100%;padding:11px 12px;font:inherit;font-size:.92rem;border-radius:12px;border:2px solid transparent;background:#fff;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+  select{appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b1f45' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center}
+  select:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,185,56,.25)}
+  button{width:100%;padding:12px;font:inherit;font-size:.95rem;font-weight:700;border-radius:14px;border:0;margin-top:12px;cursor:pointer;color:#2a1500;background:linear-gradient(135deg,var(--gold),#ff8a4c);box-shadow:0 6px 16px rgba(255,138,76,.35);transition:transform .12s,box-shadow .12s,filter .12s}
+  button:hover{transform:translateY(-1px);filter:brightness(1.05)} button:active{transform:translateY(1px) scale(.99)}
+  button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button.alt{background:var(--glass);color:#fff;border:1px solid var(--line);box-shadow:none;margin-top:8px;font-weight:600}
+  button.alt:hover{background:rgba(255,255,255,.16)}
+  button.danger{background:rgba(255,107,107,.16);border-color:rgba(255,107,107,.5);color:#ffc9c9}
+  .btnrow{display:flex;gap:8px} .btnrow button{margin-top:8px}
+  .check{display:flex;gap:10px;align-items:center;margin:12px 0 0;font-size:.88rem;font-weight:500;color:#fff;text-transform:none;letter-spacing:0;cursor:pointer}
+  .check input{width:20px;height:20px;accent-color:var(--gold);margin:0}
+  h2{font-size:.78rem;margin:22px 0 4px;color:var(--gold);text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+  .muted{color:var(--soft);font-size:.82rem;margin-top:6px;line-height:1.4}
+  .card{margin-top:10px;padding:14px;background:var(--glass);border:1px solid var(--line);border-radius:18px;font-size:.9rem;backdrop-filter:blur(6px)}
+  #next{background:linear-gradient(145deg,rgba(124,92,255,.45),rgba(46,196,182,.22));border-color:rgba(255,255,255,.25)}
+  #next b{font-size:1.05rem}
+  .big{font-size:1.02rem;font-weight:700;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25)}
+  .ok{color:#8cf0b4} .warnc{color:#ffd98a} .bad{color:#ffb3b3}
+  #result,#nresult{margin-top:18px;padding:16px;border-radius:20px;display:none;background:linear-gradient(145deg,#12b8a6,#2563eb);box-shadow:0 10px 24px rgba(18,120,200,.4)}
+  #result .stat,#nresult .stat{display:flex;align-items:baseline;gap:8px} #result b,#nresult b{font-size:2.6rem;font-weight:800;line-height:1}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px} .chip{background:rgba(255,255,255,.2);padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:600}
+  #legs,#nlegs{margin-top:10px;font-size:.84rem} #tip,#ntip{background:rgba(0,0,0,.22);padding:8px 10px;border-radius:12px;color:#fff!important}
+  #err,#nerr{color:#ffb3b3;margin-top:10px;font-size:.88rem}
+  .stop{display:flex;gap:6px;margin-top:8px;align-items:center} .stop select{flex:1;min-width:0}
+  .stop button{width:34px;height:34px;margin:0;padding:0;background:var(--glass);color:#fff;border:1px solid var(--line);box-shadow:none;border-radius:10px}
+  .stop button.rm{background:rgba(255,107,107,.2);color:#ffc9c9}
+  .stop .grip{cursor:grab;color:var(--soft);user-select:none;padding:0 2px} .stop.drag{opacity:.4} .stop.over{outline:2px dashed var(--gold);border-radius:12px}
+  .fav-save{display:flex;gap:6px;margin-top:8px} .fav-save input{flex:1;min-width:0} .fav-save button{width:auto;margin:0;padding:10px 16px}
+  #favs .fav{display:flex;gap:6px;margin-top:6px} #favs .fav button{margin:0;box-shadow:none}
+  #favs .fav .name{flex:1;text-align:left;background:var(--glass);border:1px solid var(--line);color:#fff;font-weight:600;padding:10px 12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #favs .fav .del{width:42px;background:rgba(255,107,107,.2);color:#ffc9c9;padding:0;border:1px solid rgba(255,107,107,.4)}
+  .cform input[type=text],.cform input[type=time],.cform input[type=file]{margin-top:8px} .cform select{margin-top:8px}
+  .cform input[type=file]{background:var(--glass);color:#fff;border:1px dashed var(--line);font-size:.82rem}
+  .days{display:flex;gap:5px;margin-top:10px} .days label{margin:0;flex:1;text-align:center;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 0;cursor:pointer;font-size:.74rem;color:#fff;text-transform:none;letter-spacing:0}
+  .days input{display:none} .days label:has(input:checked){background:linear-gradient(135deg,var(--gold),#ff8a4c);color:#2a1500;border-color:transparent}
+  .times{display:flex;gap:8px} .times input{flex:1;min-width:0}
+  .cls{margin-top:8px;padding:10px 12px;background:var(--glass);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;font-size:.85rem;display:flex;gap:8px;align-items:center}
+  .cls .info{flex:1;min-width:0} .cls .info small{color:var(--soft);display:block;margin-top:2px}
+  .cls select{margin-top:6px;padding:6px 30px 6px 8px;font-size:.8rem} .cls.past{opacity:.5}
+  .cls button{width:32px;height:32px;margin:0;padding:0;background:rgba(255,107,107,.2);color:#ffc9c9;box-shadow:none;border-radius:10px}
+  button.small{width:auto;padding:9px 14px;font-size:.84rem;margin-top:10px}
+  details{margin-top:18px} summary{cursor:pointer;font-weight:600;color:var(--soft);font-size:.85rem;padding:4px 0}
   #map{flex:1}
-  .fav-save{display:flex;gap:6px;margin-top:8px} .fav-save input{flex:1;min-width:0;padding:9px;border-radius:6px;border:0;font-size:.95rem} .fav-save button{width:auto;margin:0;padding:9px 12px}
-  h2{font-size:1rem;margin:22px 0 4px;color:#b6862c} #favs .fav{display:flex;gap:6px;margin-top:6px} #favs .fav button{margin:0}
-  #favs .fav .name{flex:1;text-align:left;background:#2b4a7a;font-weight:600;padding:8px 10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #favs .fav .del{width:36px;background:#8a2b2b;padding:0} .muted{color:#b6c4dc;font-size:.85rem;margin-top:6px}
-  .pop a.sv{display:inline-block;margin-top:6px;padding:6px 10px;background:#081e3f;color:#fff!important;border-radius:6px;text-decoration:none;font-weight:600}
-  @media(max-width:700px){body{flex-direction:column-reverse}aside{width:100%;height:42%}}
+  .leaflet-tile-pane{filter:saturate(1.2) brightness(1.03)}
+  .leaflet-overlay-pane svg{filter:drop-shadow(0 0 2px rgba(255,255,255,.95))}
+  .leaflet-popup-content-wrapper{border-radius:14px} .pop{font-family:'Poppins',system-ui,sans-serif}
+  .pop a.sv{display:inline-block;margin-top:8px;padding:8px 12px;background:linear-gradient(135deg,var(--navy2),var(--violet));color:#fff!important;border-radius:10px;text-decoration:none;font-weight:600;font-size:.85rem}
+  @media(max-width:700px){body{flex-direction:column-reverse}aside{width:100%;height:52%;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}.brand{padding-top:12px}}
 </style>
 </head>
 <body>
 <aside>
-  <h1>CampusPath</h1><div class="sub">FIU Modesto A. Maidique Campus</div>
-  <label for="o">From</label><select id="o"></select>
-  <div id="stops"></div>
-  <button id="add" class="alt">+ Add stop</button>
-  <label for="d">To</label><select id="d"></select>
-  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="in" checked style="width:auto"> Allow cutting through buildings</label>
-  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="opt" style="width:auto"> Optimize stop order (shortest total walk)</label>
-  <button id="go">Get walking route</button>
-  <button id="swap" class="alt">Swap</button>
-  <button id="clear" class="alt" style="background:#5a2b4a">Clear</button>
-  <div id="result"><b id="min"></b> min walk<br><span id="m"></span> m<div id="legs" style="margin-top:8px;font-size:.85rem"></div><div id="warn" style="margin-top:8px;font-size:.8rem;color:#ff9b9b"></div><div id="tip" style="margin-top:8px;font-size:.85rem;color:#ffd699"></div></div>
-  <div id="err"></div>
-  <h2>★ Saved routes</h2>
-  <div class="fav-save"><input id="favname" placeholder="Name this route (optional)" maxlength="40"><button id="favsave">Save</button></div>
-  <div id="favs"></div>
+  <header class="brand"><div class="logo">🐾</div><div><h1>CampusPath</h1><div class="sub">FIU Modesto A. Maidique Campus</div></div></header>
+  <nav class="tabs" role="tablist">
+    <button class="on" data-tab="now" role="tab">📍 Now</button>
+    <button data-tab="plan" role="tab">🧭 Plan</button>
+    <button data-tab="sched" role="tab">📅 Schedule</button>
+  </nav>
+  <div class="panes">
+  <section class="pane" id="tab-now" hidden>
+    <h2>Up next</h2>
+    <div id="next" class="card"><span class="muted">Add your classes in the Schedule tab, then share your location.</span></div>
+    <button id="locate">📡 Use my location</button>
+    <label for="here">…or tell us where you are</label><select id="here"></select>
+    <div id="locmsg" class="muted"></div>
+    <h2>Walk somewhere now</h2>
+    <div class="muted">Starts from your location (or the building chosen above). Add stops if you have errands on the way.</div>
+    <div id="nstops"></div>
+    <button id="nadd" class="alt">＋ Add stop</button>
+    <label for="dest">To</label><select id="dest"></select>
+    <label class="check"><input type="checkbox" id="nin" checked> Allow cutting through buildings</label>
+    <label class="check"><input type="checkbox" id="nopt"> Optimize stop order (shortest total walk)</label>
+    <button id="goto">🚶 Take me there ➜</button>
+    <button id="nclear" class="alt danger">Clear</button>
+    <div id="nresult"><div class="stat"><b id="nmin"></b><span>min walk</span></div><div class="chips"><span class="chip"><span id="nm"></span> m</span></div><div id="nlegs"></div><div id="nwarn" style="margin-top:8px;font-size:.8rem;color:#ffe0e0"></div><div id="ntip" style="margin-top:10px;font-size:.84rem"></div></div>
+    <div id="nerr"></div>
+    <h2>★ Saved routes</h2>
+    <div class="fav-save"><input type="text" id="nfavname" placeholder="Name this route (optional)" maxlength="40"><button id="nfavsave">Save</button></div>
+    <div class="muted">Saved from here, a route starts at wherever you are when you open it.</div>
+    <div id="nfavs"></div>
+    <div id="today"></div>
+  </section>
+  <section class="pane" id="tab-plan">
+    <label for="o" style="margin-top:6px">From</label><select id="o"></select>
+    <div id="stops"></div>
+    <button id="add" class="alt">＋ Add stop</button>
+    <label for="d">To</label><select id="d"></select>
+    <label class="check"><input type="checkbox" id="in" checked> Allow cutting through buildings</label>
+    <label class="check"><input type="checkbox" id="opt"> Optimize stop order (shortest total walk)</label>
+    <button id="go">Get walking route ➜</button>
+    <div class="btnrow"><button id="swap" class="alt">⇅ Swap</button><button id="clear" class="alt danger">Clear</button></div>
+    <div id="result"><div class="stat"><b id="min"></b><span>min walk</span></div><div class="chips"><span class="chip"><span id="m"></span> m</span></div><div id="legs"></div><div id="warn" style="margin-top:8px;font-size:.8rem;color:#ffe0e0"></div><div id="tip" style="margin-top:10px;font-size:.84rem"></div></div>
+    <div id="err"></div>
+    <h2>★ Saved routes</h2>
+    <div class="fav-save"><input type="text" id="favname" placeholder="Name this route (optional)" maxlength="40"><button id="favsave">Save</button></div>
+    <div id="favs"></div>
+  </section>
+  <section class="pane" id="tab-sched" hidden>
+    <h2>My classes (<span id="schedcount">0</span>)</h2>
+    <div class="muted">Stored only in this browser. Times are campus time (Eastern).</div>
+    <div class="card">
+      <div class="cform">
+        <input type="text" id="cname" placeholder="Course (e.g. COP 2757)" maxlength="40" style="margin-top:0">
+        <select id="cbld"></select>
+        <div class="days" id="cdays"></div>
+        <div class="times"><input type="time" id="cstart" value="09:30"><input type="time" id="cend" value="10:45"></div>
+        <button id="cadd">＋ Add class</button>
+        <label for="ics">Or import a calendar (.ics)</label><input type="file" id="ics" accept=".ics,text/calendar">
+      </div>
+      <div id="cerr" class="bad" style="font-size:.85rem;margin-top:8px"></div>
+    </div>
+    <div id="classes"></div>
+    <button id="clearsched" class="alt danger">Remove all classes</button>
+    <details><summary>🧪 Test with a different time</summary>
+      <div class="muted">Pretend it is another day/time (campus time) to try the suggestions. Leave blank for real time.</div>
+      <select id="simday" style="margin-top:8px"><option value="">Real day</option></select>
+      <div class="cform"><input type="time" id="simtime"></div>
+    </details>
+  </section>
+  </div>
 </aside>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -67,13 +172,13 @@ fetch('/buildings').then(r=>r.json()).then(bs=>{
   fillOptions($('o'),bs); fillOptions($('d'),bs);
   for(const b of bs){
     BS.push(b);
-    L.circleMarker([b.lat,b.lon],{radius:6,color:'#081e3f',fillColor:b.category==='off-campus'?'#1fa3a3':'#b6862c',fillOpacity:1})
+    L.circleMarker([b.lat,b.lon],{radius:7,weight:2.5,color:'#fff',fillColor:b.category==='off-campus'?'#2ec4b6':'#ff9f1c',fillOpacity:1})
       .bindTooltip(b.name).bindPopup(()=>popup(b)).addTo(map);
   }
   $('d').selectedIndex = Math.min(1,bs.length-1);
-  renderFavs();
+  renderFavs(); initSchedule();
 });
-function addStop(id){
+function addStop(id,el=$('stops')){
   const row=document.createElement('div'); row.className='stop'; row.draggable=true;
   const grip=document.createElement('span'); grip.className='grip'; grip.textContent='⠿'; grip.title='Drag to reorder';
   const sel=document.createElement('select');
@@ -83,30 +188,36 @@ function addStop(id){
   const up=mk('↑','Move up',()=>{const p=row.previousElementSibling; if(p) row.parentNode.insertBefore(row,p)});
   const dn=mk('↓','Move down',()=>{const n=row.nextElementSibling; if(n) row.parentNode.insertBefore(n,row)});
   const rm=mk('×','Remove stop',()=>row.remove(),'rm');
-  row.append(grip,sel,up,dn,rm); $('stops').append(row);
+  row.append(grip,sel,up,dn,rm); el.append(row);
   row.addEventListener('dragstart',e=>{dragRow=row; row.classList.add('drag'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain','')});
   row.addEventListener('dragend',()=>{row.classList.remove('drag'); document.querySelectorAll('.stop.over').forEach(r=>r.classList.remove('over'))});
   row.addEventListener('dragover',e=>{if(dragRow&&dragRow!==row){e.preventDefault(); row.classList.add('over')}});
   row.addEventListener('dragleave',()=>row.classList.remove('over'));
   row.addEventListener('drop',e=>{e.preventDefault(); row.classList.remove('over'); if(!dragRow||dragRow===row)return;
-    const rows=[...$('stops').children]; $('stops').insertBefore(dragRow, rows.indexOf(dragRow)<rows.indexOf(row)?row.nextSibling:row)});
+    const rows=[...el.children]; el.insertBefore(dragRow, rows.indexOf(dragRow)<rows.indexOf(row)?row.nextSibling:row)});
 }
 let dragRow=null;
 $('add').onclick=()=>addStop();
 $('swap').onclick=()=>{const ss=[...$('stops').querySelectorAll('select')],v=ss.map(x=>x.value).reverse();ss.forEach((x,i)=>x.value=v[i]);[$('o').value,$('d').value]=[$('d').value,$('o').value]};
-$('go').onclick=async()=>{
-  $('err').textContent=''; $('result').style.display='none';
-  const ids=[$('o').value,...[...$('stops').querySelectorAll('select')].map(x=>x.value),$('d').value];
-  const r=await fetch(`/trip?stops=${ids.join(',')}&indoor=${$('in').checked}&optimize=${$('opt').checked}`);
-  const j=await r.json();
-  if(!r.ok){$('err').textContent=j.detail||'Error';return}
+const planUI=()=>({err:$('err'),result:$('result'),min:$('min'),m:$('m'),legs:$('legs'),warn:$('warn'),tip:$('tip')});
+const nowUI=()=>({err:$('nerr'),result:$('nresult'),min:$('nmin'),m:$('nm'),legs:$('nlegs'),warn:$('nwarn'),tip:$('ntip')});
+const stopLabel=b=>b.id==='YOU'?'You':b.id;
+// One trip engine for both tabs. ids = places in visit order; from = optional {lat,lon} start (GPS); ui = the result elements to fill.
+async function runTrip({ids,from,indoor,optimize,stopsEl,ui,offHint=''}){
+  ui.err.textContent=''; ui.result.style.display='none';
+  let j;
+  try{
+    const r=await fetch(`/trip?stops=${ids.join(',')}&indoor=${indoor}&optimize=${optimize}`+(from?`&from_lat=${from.lat}&from_lon=${from.lon}`:''));
+    j=await r.json();
+    if(!r.ok){const msg=typeof j.detail==='string'?j.detail:'Error'; ui.err.textContent=msg+(/km from/.test(msg)?offHint:''); return}
+  }catch{ui.err.textContent='Could not reach the server.'; return}
   if(j.optimized){ // write the optimized order back into the form so stops stay editable
-    const mid=j.stops.slice(1,-1).map(b=>b.id), rows=[...$('stops').children];
+    const mid=j.stops.slice(1,-1).map(b=>b.id), rows=[...stopsEl.children];
     rows.forEach((r,i)=>r.querySelector('select').value=mid[i]);
   }
   if(line) map.removeLayer(line); markers.clearLayers(); extra.clearLayers();
-  line=L.polyline(j.path,{color:'#0066ff',weight:6}).addTo(map);
-  for(const l of j.indoor_legs) L.polyline(j.path.slice(l.from,l.to+1),{color:'#ff8c00',weight:6,dashArray:'8 8'}).addTo(extra);
+  line=L.polyline(j.path,{color:'#5b4bff',weight:6}).addTo(map);
+  for(const l of j.indoor_legs) L.polyline(j.path.slice(l.from,l.to+1),{color:'#ff4d6d',weight:6,dashArray:'8 8'}).addTo(extra);
   const last=j.stops.length-1, STOP_COLORS=['#8e44ad','#e67e22','#16a085','#d81b60','#795548','#00acc1'];
   j.stops.forEach((b,i)=>{
     const color=i==0?'#2e9e4f':i==last?'#d62828':STOP_COLORS[(i-1)%STOP_COLORS.length];
@@ -115,21 +226,22 @@ $('go').onclick=async()=>{
       html:`<div style="width:30px;height:30px;border-radius:50%;background:${color};color:#fff;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)">${label}</div>`});
     L.marker([b.lat,b.lon],{icon}).bindTooltip(`${i==0?'Start':i==last?'End':'Stop '+i}: ${b.name}`).bindPopup(()=>popup(b)).addTo(markers);
   });
-  $('legs').innerHTML=j.legs.map(l=>`${l.from.id} → ${l.to.id}: ${l.walk_minutes} min`).join('<br>');
-  $('warn').innerHTML=j.warnings.map(w=>'⚠ '+w.replace(/</g,'&lt;')).join('<br>');
+  ui.legs.innerHTML=j.legs.map(l=>`${stopLabel(l.from)} → ${stopLabel(l.to)}: ${l.walk_minutes} min`).join('<br>');
+  ui.warn.innerHTML=j.warnings.map(w=>'⚠ '+w.replace(/</g,'&lt;')).join('<br>');
   map.fitBounds(line.getBounds(),{padding:[40,40]});
-  $('min').textContent=j.walk_minutes; $('m').textContent=j.distance_m; $('tip').textContent = j.through_buildings.length
-    ? `Shortcut: walk through ${[...new Set(j.through_buildings)].join(', ')} (orange dashes) — saves ${j.minutes_saved} min vs ${j.outdoor_only.walk_minutes} min outdoors.`
-    : $('in').checked ? 'No faster way through a building; the outdoor path is best.'
+  ui.min.textContent=j.walk_minutes; ui.m.textContent=j.distance_m; ui.tip.textContent = j.through_buildings.length
+    ? `Shortcut: walk through ${[...new Set(j.through_buildings)].join(', ')} (dashed) — saves ${j.minutes_saved} min vs ${j.outdoor_only.walk_minutes} min outdoors.`
+    : indoor ? 'No faster way through a building; the outdoor path is best.'
     : 'Cutting through buildings is off: this route stays on outdoor walkways only.';
-  if($('opt').checked){
+  if(optimize){
     const order=j.stops.slice(1,-1).map(b=>b.id).join(' → ');
-    $('tip').textContent+= !j.optimized ? ' Optimize needs at least 2 stops between From and To, so there was nothing to reorder.'
+    ui.tip.textContent+= !j.optimized ? ' Optimize needs at least 2 stops between the start and the end, so there was nothing to reorder.'
       : j.optimize_saved_minutes>0 ? ` Reordered your stops to ${order} — saves ${j.optimize_saved_minutes} min vs your original order.`
       : ` Nothing to change: no other order of your stops (${order}) is shorter.`;
   }
-  $('result').style.display='block';
-};
+  ui.result.style.display='block';
+}
+$('go').onclick=()=>runTrip({ids:currentIds(),from:null,indoor:$('in').checked,optimize:$('opt').checked,stopsEl:$('stops'),ui:planUI()});
 
 // ---- Clear ----
 $('clear').onclick=()=>{
@@ -147,33 +259,294 @@ const loadFavs=()=>{try{return JSON.parse(localStorage.getItem(FAV_KEY))||[]}cat
 const saveFavs=f=>localStorage.setItem(FAV_KEY,JSON.stringify(f));
 const bname=id=>(BS.find(b=>b.id===id)||{}).name||id;
 function currentIds(){return [$('o').value,...[...$('stops').querySelectorAll('select')].map(x=>x.value),$('d').value]}
-function renderFavs(){
-  const box=$('favs'), favs=loadFavs(); box.innerHTML='';
-  if(!favs.length){box.innerHTML='<div class="muted">No saved routes yet. Set up a route and press Save.</div>'; return}
-  favs.forEach((f,i)=>{
-    const row=document.createElement('div'); row.className='fav';
-    const go=document.createElement('button'); go.className='name'; go.textContent=f.name;
-    go.title=f.stops.map(bname).join(' → '); go.onclick=()=>loadFav(f);
-    const del=document.createElement('button'); del.className='del'; del.textContent='×'; del.title='Delete saved route';
-    del.onclick=()=>{const a=loadFavs(); a.splice(i,1); saveFavs(a); renderFavs()};
-    row.append(go,del); box.append(row);
-  });
+const favTitle=f=>(f.fromMe?['📍 You',...f.stops]:f.stops).map((id,i)=>i===0&&f.fromMe?id:bname(id)).join(' → ');
+function renderFavs(){ // the same list shows in the Plan and Now tabs
+  const favs=loadFavs();
+  for(const box of [$('favs'),$('nfavs')]){
+    box.innerHTML='';
+    if(!favs.length){box.innerHTML='<div class="muted">No saved routes yet. Set up a route and press Save.</div>'; continue}
+    favs.forEach((f,i)=>{
+      const row=document.createElement('div'); row.className='fav';
+      const go=document.createElement('button'); go.className='name'; go.textContent=(f.fromMe?'📍 ':'')+f.name;
+      go.title=favTitle(f); go.onclick=()=>loadFav(f);
+      const del=document.createElement('button'); del.className='del'; del.textContent='×'; del.title='Delete saved route';
+      del.onclick=()=>{const a=loadFavs(); a.splice(i,1); saveFavs(a); renderFavs()};
+      row.append(go,del); box.append(row);
+    });
+  }
 }
 function loadFav(f){
-  if(f.stops.some(id=>!BS.some(b=>b.id===id))){$('err').textContent='This saved route uses a building that no longer exists.'; return}
+  const bad=f.stops.some(id=>!BS.some(b=>b.id===id));
+  if(f.fromMe){ // "from my location" route: fill the Now form and run it from wherever you are now
+    switchTab('now');
+    if(bad){$('nerr').textContent='This saved route uses a building that no longer exists.'; return}
+    $('nstops').innerHTML=''; $('dest').value=f.stops[f.stops.length-1];
+    f.stops.slice(0,-1).forEach(id=>addStop(id,$('nstops')));
+    $('nin').checked=f.indoor; $('nopt').checked=false;
+    $('goto').click(); return;
+  }
+  switchTab('plan');
+  if(bad){$('err').textContent='This saved route uses a building that no longer exists.'; return}
   $('stops').innerHTML=''; $('o').value=f.stops[0]; $('d').value=f.stops[f.stops.length-1];
-  f.stops.slice(1,-1).forEach(addStop);
+  f.stops.slice(1,-1).forEach(id=>addStop(id));
   $('in').checked=f.indoor; $('opt').checked=false; // keep the saved order; tick Optimize to re-optimize
   $('go').click();
+}
+function addFav(entry,nameInput,errEl){
+  const ids=entry.stops, label=entry.fromMe?['You',...ids]:ids;
+  const name=nameInput.value.trim()||`${label[0]} → ${label[label.length-1]}`+(label.length>2?` (+${label.length-2})`:'');
+  const favs=loadFavs().filter(f=>f.name!==name); // same name replaces
+  favs.unshift({name,...entry}); saveFavs(favs.slice(0,30));
+  nameInput.value=''; errEl.textContent=''; renderFavs();
 }
 $('favsave').onclick=()=>{
   const ids=currentIds();
   if(ids.length<2||ids[0]===ids[ids.length-1]&&ids.length===2){$('err').textContent='Pick two different places before saving.'; return}
-  const name=$('favname').value.trim()||`${ids[0]} → ${ids[ids.length-1]}`+(ids.length>2?` (+${ids.length-2})`:'');
-  const favs=loadFavs().filter(f=>f.name!==name); // same name replaces
-  favs.unshift({name,stops:ids,indoor:$('in').checked}); saveFavs(favs.slice(0,30));
-  $('favname').value=''; $('err').textContent=''; renderFavs();
+  addFav({stops:ids,indoor:$('in').checked},$('favname'),$('err'));
 };
+$('nfavsave').onclick=()=>{
+  const dest=$('dest').value; if(!dest){$('nerr').textContent='Pick a destination before saving.'; return}
+  addFav({stops:[...[...$('nstops').querySelectorAll('select')].map(x=>x.value),dest],indoor:$('nin').checked,fromMe:true},$('nfavname'),$('nerr'));
+};
+
+// ---- Schedule + live "next class" suggestions (schedule lives in this browser's localStorage) ----
+const SCHED_KEY='campuspath.schedule', BUFFER_MIN=5, MAX_CLASSES=60, REFRESH_MS=30000;
+const DAYS=['SU','MO','TU','WE','TH','FR','SA'], DAY_LABEL={MO:'Mon',TU:'Tue',WE:'Wed',TH:'Thu',FR:'Fri',SA:'Sat',SU:'Sun'};
+const WK={Sun:'SU',Mon:'MO',Tue:'TU',Wed:'WE',Thu:'TH',Fri:'FR',Sat:'SA'};
+const toMin=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+const hhmm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const fmt=m=>{const h=Math.floor(m/60)%24;return `${h%12||12}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+function h(tag,attrs,...kids){ // safe DOM builder: schedule text can come from an imported file, so never use innerHTML for it
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){ if(k==='class')e.className=v; else if(k==='text')e.textContent=v; else if(k.startsWith('on'))e[k]=v; else e.setAttribute(k,v) }
+  e.append(...kids.filter(x=>x!=null&&x!==false)); return e;
+}
+const loadSched=()=>{try{const a=JSON.parse(localStorage.getItem(SCHED_KEY));
+  return Array.isArray(a)?a.filter(c=>c&&Array.isArray(c.days)&&/^\d\d:\d\d$/.test(c.start)&&/^\d\d:\d\d$/.test(c.end)):[]}catch{return[]}};
+const saveSched=a=>localStorage.setItem(SCHED_KEY,JSON.stringify(a.slice(0,MAX_CLASSES)));
+const accent=n=>{let x=0;for(const ch of n)x=(x*31+ch.charCodeAt(0))%360;return `hsl(${x} 85% 62%)`};
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));
+
+function nyParts(d){ // a Date -> campus-local {date:'YYYY-MM-DD', day:'MO', min:minutes since midnight}
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
+  return {date:`${p.year}-${p.month}-${p.day}`,day:WK[p.weekday],min:+p.hour*60+ +p.minute};
+}
+const addDays=(date,n)=>{const d=new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10)};
+function clock(){ // real campus time, unless the "test with a different time" box is filled in
+  const n=nyParts(new Date()), sd=$('simday').value, st=$('simtime').value;
+  if(sd){const off=(DAYS.indexOf(sd)-DAYS.indexOf(n.day)+7)%7; n.date=addDays(n.date,off); n.day=sd}
+  if(st) n.min=toMin(st);
+  return n;
+}
+const activeOn=(c,date,day)=>c.date?c.date===date:c.days.includes(day)&&(!c.from||date>=c.from)&&(!c.until||date<=c.until);
+const classesOn=(date,day)=>loadSched().filter(c=>activeOn(c,date,day)).sort((a,b)=>toMin(a.start)-toMin(b.start));
+
+// ---- matching free-text locations ("PCA 155", "SIPA 1 - Room 210") to building ids ----
+function matchBuilding(text){
+  if(!text) return '';
+  const ids=new Map(BS.map(b=>[b.id.toUpperCase(),b.id]));
+  const toks=text.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  for(let i=0;i<toks.length;i++){ // earliest token wins; "AHC"+"2" joins to AHC2
+    if(i+1<toks.length&&ids.has(toks[i]+toks[i+1])) return ids.get(toks[i]+toks[i+1]);
+    if(ids.has(toks[i])) return ids.get(toks[i]);
+  }
+  const t=text.toLowerCase(); // fall back to a name appearing in the text
+  const hit=BS.filter(b=>t.includes(b.name.toLowerCase().replace(/\s*\(.*\)/,''))).sort((a,b)=>b.name.length-a.name.length)[0];
+  if(hit) return hit.id;
+  if(t.trim().length>=5){const part=BS.filter(b=>b.name.toLowerCase().includes(t.trim())); if(part.length===1) return part[0].id} // "Green Library"
+  return '';
+}
+
+// ---- .ics import ----
+function parseICS(text){
+  const unesc=v=>(v||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/), events=[]; let ev=null;
+  for(const raw of lines){
+    if(raw==='BEGIN:VEVENT'){ev={};continue}
+    if(raw==='END:VEVENT'){if(ev)events.push(ev);ev=null;continue}
+    const i=raw.indexOf(':'); if(!ev||i<0)continue;
+    ev[raw.slice(0,i).split(';')[0].toUpperCase()]=raw.slice(i+1);
+  }
+  const when=v=>{ // 'YYYYMMDDTHHMMSS[Z]'; floating/TZID times are taken as campus time; all-day events are skipped
+    const m=/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z)?$/.exec((v||'').trim()); if(!m)return null;
+    if(m[7]) return nyParts(new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))));
+    return {date:`${m[1]}-${m[2]}-${m[3]}`,day:DAYS[new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).getUTCDay()],min:+m[4]*60+ +m[5]};
+  };
+  const out=[]; let skipped=0;
+  for(const e of events){
+    const a=when(e.DTSTART), b=when(e.DTEND);
+    if(!a||!b||a.date!==b.date||b.min<=a.min){skipped++;continue}
+    const rr=e.RRULE?Object.fromEntries(e.RRULE.split(';').map(x=>x.split('='))):null, loc=unesc(e.LOCATION);
+    const c={id:newId(),name:unesc(e.SUMMARY)||'Class',loc,bld:matchBuilding(loc),start:hhmm(a.min),end:hhmm(b.min)};
+    if(rr){
+      c.days=rr.BYDAY?rr.BYDAY.match(/MO|TU|WE|TH|FR|SA|SU/g)||[a.day]:rr.FREQ==='DAILY'?[...DAYS]:[a.day];
+      c.from=a.date; const u=/^(\d{4})(\d\d)(\d\d)/.exec(rr.UNTIL||''); if(u)c.until=`${u[1]}-${u[2]}-${u[3]}`;
+    } else {c.days=[a.day]; c.date=a.date}
+    out.push(c);
+  }
+  return {classes:out,skipped};
+}
+
+// ---- schedule editor ----
+function switchTab(name){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='tab-'+name);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function initSchedule(){
+  const here=$('here'); here.append(new Option('— use GPS / not set —','')); fillOptions(here,BS);
+  const cb=$('cbld'); cb.append(new Option('Building…','')); fillOptions(cb,BS);
+  for(const d of ['MO','TU','WE','TH','FR','SA','SU']){
+    $('cdays').append(h('label',{title:DAY_LABEL[d]},h('input',{type:'checkbox',value:d}),DAY_LABEL[d].slice(0,2)));
+    $('simday').append(new Option(DAY_LABEL[d],d));
+  }
+  $('dest').append(new Option('Choose a destination…','')); fillOptions($('dest'),BS);
+  here.onchange=()=>{loc.bld=here.value; refreshNext()};
+  ['simday','simtime'].forEach(i=>$(i).onchange=refreshNext);
+  renderSched(); refreshNext(); setInterval(refreshNext,REFRESH_MS); switchTab(loadSched().length?'now':'plan');
+}
+function renderSched(){
+  const list=loadSched(), box=$('classes'), {date,day}=clock(); box.innerHTML=''; $('schedcount').textContent=list.length;
+  if(!list.length) box.append(h('div',{class:'muted',text:'No classes yet.'}));
+  list.sort((a,b)=>toMin(a.start)-toMin(b.start)).forEach(c=>{
+    const note=c.date?`one-time ${c.date}`:c.until&&date>c.until?`ended ${c.until}`:c.from&&date<c.from?`starts ${c.from}`:'';
+    const sel=!c.bld&&h('select',{onchange:e=>{const a=loadSched(); const x=a.find(k=>k.id===c.id); if(x){x.bld=e.target.value; saveSched(a); renderSched(); refreshNext()}}},
+      new Option(`Pick building${c.loc?` for “${c.loc}”`:''}…`,''));
+    if(sel) fillOptions(sel,BS);
+    box.append(h('div',{class:'cls'+(note&&!c.date?' past':''),style:`border-left-color:${accent(c.name)}`},
+      h('div',{class:'info'},h('b',{text:c.name}),
+        h('small',{text:`${c.days.map(d=>DAY_LABEL[d]).join(' ')} · ${fmt(toMin(c.start))}–${fmt(toMin(c.end))}${c.bld?' · '+bname(c.bld):''}${note?' · '+note:''}`}),sel),
+      h('button',{title:'Remove class',text:'×',onclick:()=>{saveSched(loadSched().filter(k=>k.id!==c.id)); renderSched(); refreshNext()}})));
+  });
+}
+$('cadd').onclick=e=>{
+  e.preventDefault(); const err=$('cerr'); err.textContent='';
+  const days=[...$('cdays').querySelectorAll('input:checked')].map(x=>x.value), start=$('cstart').value, end=$('cend').value, bld=$('cbld').value;
+  if(!bld) return err.textContent='Pick a building.';
+  if(!days.length) return err.textContent='Pick at least one day.';
+  if(!start||!end||toMin(end)<=toMin(start)) return err.textContent='End time must be after the start time.';
+  const a=loadSched(); if(a.length>=MAX_CLASSES) return err.textContent=`Up to ${MAX_CLASSES} classes.`;
+  a.push({id:newId(),name:$('cname').value.trim()||'Class',bld,days,start,end}); saveSched(a);
+  $('cname').value=''; renderSched(); refreshNext();
+};
+$('clearsched').onclick=()=>{if(loadSched().length&&confirm('Remove all classes from this browser?')){saveSched([]);renderSched();refreshNext()}};
+$('ics').onchange=async e=>{
+  const f=e.target.files[0], err=$('cerr'); err.textContent=''; if(!f)return;
+  if(f.size>1e6){err.textContent='That file is too large for a class schedule (limit 1 MB).';e.target.value='';return}
+  const {classes,skipped}=parseICS(await f.text()); e.target.value='';
+  if(!classes.length){err.textContent=`No timed events found${skipped?` (${skipped} skipped: all-day or multi-day)`:''}.`;return}
+  const a=loadSched(), key=c=>[c.name,c.days.join(),c.start,c.end,c.date||c.from||''].join('|'), have=new Set(a.map(key));
+  const fresh=classes.filter(c=>!have.has(key(c))), room=MAX_CLASSES-a.length;
+  saveSched(a.concat(fresh.slice(0,room)));
+  const need=fresh.slice(0,room).filter(c=>!c.bld).length;
+  err.className='ok'; err.textContent=`Imported ${Math.min(fresh.length,room)} class(es)${need?`; ${need} need a building picked below`:''}${fresh.length>room?`; ${fresh.length-room} over the ${MAX_CLASSES} limit`:''}${skipped?`; ${skipped} skipped (all-day/multi-day)`:''}.`;
+  switchTab('sched'); renderSched(); refreshNext();
+};
+
+// ---- live location ----
+const loc={bld:'',gps:null}; let watchId=null, me=L.layerGroup().addTo(map), seq=0, lastGps=0;
+$('locate').onclick=()=>{
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId); watchId=null; loc.gps=null; me.clearLayers(); $('locate').textContent='📡 Use my location'; $('locmsg').textContent=''; refreshNext(); return}
+  if(!navigator.geolocation){$('locmsg').textContent='This browser has no location support. Pick a building below instead.';return}
+  $('locmsg').textContent='Waiting for your location…';
+  watchId=navigator.geolocation.watchPosition(p=>{
+    loc.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};
+    me.clearLayers(); L.circle([loc.gps.lat,loc.gps.lon],{radius:loc.gps.acc,color:'#1a73e8',weight:1,fillOpacity:.1}).addTo(me);
+    L.circleMarker([loc.gps.lat,loc.gps.lon],{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1}).bindTooltip('You are here').addTo(me);
+    $('locmsg').textContent=`Tracking your location (±${Math.round(loc.gps.acc)} m).`;
+    if(Date.now()-lastGps>10000){lastGps=Date.now(); refreshNext()}
+  },e=>{
+    $('locmsg').textContent=e.code===1?'Location permission was denied. Allow it in your browser, or pick where you are below.':'Could not get your location. Pick where you are below instead.';
+    if(watchId!==null){navigator.geolocation.clearWatch(watchId); watchId=null} $('locate').textContent='📡 Use my location';
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+  $('locate').textContent='⏹ Stop tracking';
+};
+
+// ---- Now tab: the same planner, starting from your location (or the building picked above) ----
+$('nadd').onclick=()=>addStop(null,$('nstops'));
+$('goto').onclick=()=>{
+  const ui=nowUI(), dest=$('dest').value, say=t=>{ui.result.style.display='none'; ui.err.textContent=t};
+  if(!dest) return say('Pick a destination first.');
+  let ids=[...[...$('nstops').querySelectorAll('select')].map(x=>x.value),dest], from=null;
+  if(loc.bld) ids=[loc.bld,...ids];
+  else if(loc.gps) from={lat:loc.gps.lat,lon:loc.gps.lon};
+  else return say('Tap “Use my location”, or choose where you are above, so we know where to start.');
+  runTrip({ids,from,indoor:$('nin').checked,optimize:$('nopt').checked,stopsEl:$('nstops'),ui,offHint:'. Choose where you are in the list above to try it.'});
+};
+$('nclear').onclick=()=>{
+  $('nstops').innerHTML=''; $('nerr').textContent=''; $('nresult').style.display='none'; $('dest').selectedIndex=0;
+  $('nin').checked=true; $('nopt').checked=false;
+  if(line){map.removeLayer(line); line=null} markers.clearLayers(); extra.clearLayers();
+};
+
+// ---- suggestions ----
+const walkCache=new Map();
+async function getJSON(url){const r=await fetch(url); const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.detail||'Error'),{status:r.status}); return j}
+async function walkBetween(a,b){ // building -> building, cached
+  const k=`${a}>${b}>${$('nin').checked}`; if(!walkCache.has(k)) walkCache.set(k,await getJSON(`/route?origin=${a}&destination=${b}&indoor=${$('nin').checked}`)); return walkCache.get(k);
+}
+function drawRoute(j,c){
+  if(line) map.removeLayer(line); markers.clearLayers(); extra.clearLayers();
+  line=L.polyline(j.path,{color:'#5b4bff',weight:6}).addTo(map);
+  for(const l of j.indoor_legs) L.polyline(j.path.slice(l.from,l.to+1),{color:'#ff4d6d',weight:6,dashArray:'8 8'}).addTo(extra);
+  const b=BS.find(x=>x.id===c.bld);
+  if(b) L.marker([b.lat,b.lon],{icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
+    html:'<div style="width:30px;height:30px;border-radius:50%;background:#d62828;color:#fff;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)">B</div>'})})
+    .bindTooltip(`${c.name}: ${b.name}`).bindPopup(()=>popup(b)).addTo(markers);
+  map.fitBounds(line.getBounds(),{padding:[40,40]});
+}
+async function refreshNext(){
+  const my=++seq, now=clock(), card=$('next'), todays=classesOn(now.date,now.day), cur=todays.find(c=>toMin(c.end)>now.min);
+  if(!loadSched().length){card.replaceChildren(h('b',{text:'No classes yet 🎒'}),h('div',{class:'muted',text:'Add your schedule and we’ll tell you when to leave for each class.'}),h('button',{class:'small',text:'＋ Add my classes',onclick:()=>switchTab('sched')}));$('today').replaceChildren();return}
+  if(!cur){
+    let nxt=null; for(let k=1;k<=7&&!nxt;k++){const d=addDays(now.date,k), dd=DAYS[(DAYS.indexOf(now.day)+k)%7], l=classesOn(d,dd); if(l.length) nxt={c:l[0],dd,k}}
+    card.replaceChildren(h('b',{text:todays.length?'No more classes today 🎉':'No classes today 🎉'}),
+      nxt&&h('div',{class:'muted',text:`Next: ${nxt.k===1?'tomorrow':DAY_LABEL[nxt.dd]} ${fmt(toMin(nxt.c.start))} — ${nxt.c.name}${nxt.c.bld?' ('+bname(nxt.c.bld)+')':''}`}));
+    await renderToday(todays,now,my); return;
+  }
+  const start=toMin(cur.start), started=now.min>=start;
+  const head=h('b',{text:`${started?'Now':'Next'}: ${cur.name}`});
+  const sub=h('div',{text:`${fmt(start)}–${fmt(toMin(cur.end))}${cur.bld?' · '+bname(cur.bld):''}`});
+  if(!cur.bld){card.replaceChildren(head,sub,h('div',{class:'warnc',text:'Pick a building for this class (Schedule tab) to get a route.'}));await renderToday(todays,now,my);return}
+  let src;
+  try{
+    let j;
+    if(loc.bld){j=await walkBetween(loc.bld,cur.bld); src=`from ${bname(loc.bld)}`}
+    else if(loc.gps){j=await getJSON(`/route_from?lat=${loc.gps.lat}&lon=${loc.gps.lon}&destination=${cur.bld}&indoor=${$('nin').checked}`); src='from your location'}
+    else {card.replaceChildren(head,sub,h('div',{class:'muted',text:'Share your location (or pick where you are) to get the walk time and when to leave.'}));await renderToday(todays,now,my);return}
+    if(my!==seq) return; // a newer refresh superseded this one
+    const w=Math.ceil(j.walk_minutes), slack=start-now.min-w;
+    let msg,cls;
+    if(started){const late=now.min-start; msg=w<=1?`You're at the building — class started ${late} min ago.`:`Started ${late} min ago — ${w} min walk, you'd arrive ${late+w} min after the start.`; cls=w<=1?'ok':'bad'}
+    else if(slack>=BUFFER_MIN){msg=`Leave by ${fmt(start-w-BUFFER_MIN)} (in ${slack-BUFFER_MIN} min)`; cls='ok'}
+    else if(slack>=0){msg='Leave now to get there about on time'; cls='warnc'}
+    else {msg=`You'd be ${-slack} min late even if you leave now`; cls='bad'}
+    card.replaceChildren(head,sub,h('div',{text:`${j.walk_minutes} min walk · ${Math.round(j.distance_m)} m ${src}${j.through_buildings.length?' · via '+[...new Set(j.through_buildings)].join(', '):''}`}),
+      h('div',{class:'big '+cls,text:({ok:'✅ ',warnc:'⏰ ',bad:'🏃 '}[cls])+msg}),
+      h('button',{class:'alt small',text:'Show route on map',onclick:()=>drawRoute(j,cur)}));
+    $('locmsg').className='muted';
+  }catch(e){
+    if(my!==seq) return;
+    if(e.status===422&&loc.gps){$('locmsg').textContent=`${e.message}. Pick where you are in the list below to try the suggestions.`}
+    card.replaceChildren(head,sub,h('div',{class:'bad',text:e.status===422?e.message:`Could not get a route: ${e.message}`}));
+  }
+  await renderToday(todays,now,my);
+}
+async function renderToday(todays,now,my){ // today's classes with the walk (and whether the gap is tight) between consecutive ones
+  const rows=[];
+  for(let i=0;i<todays.length;i++){
+    const c=todays[i], n=todays[i+1]; let note=null;
+    if(n&&c.bld&&n.bld&&c.bld!==n.bld){
+      try{const w=Math.ceil((await walkBetween(c.bld,n.bld)).walk_minutes), gap=toMin(n.start)-toMin(c.end);
+        note=w+BUFFER_MIN>gap?h('div',{class:'warnc',text:`⚠ ${w} min walk to ${n.name}, but only ${gap} min between classes`}):h('div',{class:'muted',text:`${w} min walk to ${n.name} (${gap} min gap)`})}catch{}
+    }
+    rows.push(h('div',{class:'cls'+(toMin(c.end)<=now.min?' past':''),style:`border-left-color:${accent(c.name)}`},h('div',{class:'info'},h('b',{text:c.name}),
+      h('small',{text:`${fmt(toMin(c.start))}–${fmt(toMin(c.end))}${c.bld?' · '+c.bld:''}`}),note)));
+  }
+  if(my!==seq) return;
+  $('today').replaceChildren(...(rows.length?[h('h2',{text:'Today'}),...rows]:[]));
+}
 </script>
 </body>
 </html>
